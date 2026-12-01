@@ -47,7 +47,8 @@ app; a terminal draws no backdrop.
 
 - `/themes` opens or closes the strip. Press a theme to wear it; **Claude** goes back to Claude's own colors.
 - `/themes <name>`, `/themes next` and `/themes off` do the same without the strip.
-- The strip also sets the wallpaper's **speed** and how solid the **chat backdrop** is.
+- The strip also sets the wallpaper's **speed** and how solid the **chat backdrop** is (4× and 40% by default,
+  as in the original).
 - A choice reaches your other open sessions within a few seconds.
 
 ## Your own themes
@@ -61,15 +62,15 @@ live scenes), `font`, `vars` and `deco`. See [the skill](skills/make-theme/SKILL
 | | Original | This fork |
 |---|---|---|
 | How it paints | Extension injected into the app's page | Official mods API |
-| Wallpapers | Canvas, drawn live in the page | Animated SVG built from the same scene code; shorter loops |
-| Wallpaper settings | Motion, speed, cell size, backdrop | Speed, backdrop |
+| Wallpapers | Canvas, drawn live in the page | Animated SVG built from the same scene code, moving cell by cell; shorter loops |
+| Wallpaper settings | Motion, speed, cell size, backdrop | Speed, backdrop; cell size is picked per scene (the finest that fits) |
 | Reactions to tool calls, errors, waiting | Yes | No |
 | Color themes | CSS: shadows, decorations over the app | Colors, scene behind the app, corner radius, font family |
 | Wallpaper around the chat | Dims under the chat column, avoids the sidebar | Covers the window; the app frosts its panels over it |
 | Your own live scenes (`<id>.js`) | Yes | No: scenes are part of the mod |
 
-Some themes' backgrounds are darkened a little on the app's surfaces where the app would otherwise refuse the palette
-for low text contrast.
+Each theme keeps its own colors. Where the app would refuse a palette for low text contrast, the quieter text is
+brought nearer the main text.
 
 ## Remove the old version first
 

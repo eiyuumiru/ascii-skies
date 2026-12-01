@@ -9,9 +9,10 @@ import { THEMES, parseUserTheme, tile } from './themes'
 const current = atom({ plugin: 'ascii-skies', key: 'current' } as const, 'claude')
 // What is worn, kept in the plugin's store: every session reads it, so a choice in one reaches the others
 type Worn = { id: string; speed: number; veil: number }
-const WORN: Worn = { id: 'claude', speed: 1, veil: .55 }
+// (the original's own defaults: 4× and a 40% backdrop)
+const WORN: Worn = { id: 'claude', speed: 4, veil: .4 }
 const speed = atom({ plugin: 'ascii-skies', key: 'speed' } as const, WORN.speed)
-const SPEEDS = [.5, 1, 2, 4]
+const SPEEDS = [1, 2, 4, 8, 16]
 const veil = atom({ plugin: 'ascii-skies', key: 'veil' } as const, WORN.veil)
 const VEILS = [0, .25, .4, .55, .7, .85]
 const isStripOpen = atom({ plugin: 'ascii-skies', key: 'isStripOpen' } as const, false)

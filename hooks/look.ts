@@ -26,42 +26,57 @@ const familyOf = (font = '') =>
   /mono|consolas|courier|cascadia/i.test(font) ? 'mono' as const
     : /georgia|times|(^|[^-])serif/i.test(font) && !/sans-serif/i.test(font) ? 'serif' as const : undefined
 
-// The palette for one background and text colour. In a light theme the surfaces over the page are lighter than it,
-// all by one step, as the design system asks.
-const paletteOf = (t: Theme, mode: 'light' | 'dark', bg: string, text: string) => {
+// The original's quieter text: the text mixed toward the background by up to k, kept at 4.5:1 or more against it
+const lum = (c: string) => {
+  const [r, g, b] = rgb(c).map(v => v / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4) as [number, number, number]
+  return .2126 * r + .7152 * g + .0722 * b
+}
+const contrast = (a: string, b: string) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05)
+const readable = (text: string, bg: string, k: number) => {
+  for (let f = k; f > 0; f -= .05) if (contrast(mix(text, bg, f), bg) >= 4.5) return mix(text, bg, f)
+  return text
+}
+
+// The original's palette: surfaces step from the background toward the text by 3, 6 and 9 %.
+// `quiet` scales how far the quieter text fades; `lift` moves the background away from the text.
+const paletteOf = (t: Theme, mode: 'light' | 'dark', quiet: number, lift: number) => {
+  const [away, toward] = mode === 'light' ? ['#ffffff', '#000000'] : ['#000000', '#ffffff']
+  const bg = mix(t.bg!, away, lift)
+  const text = mix(t.text!, toward, lift)
   const step = (k: number) => mode === 'light' ? mix(bg, '#ffffff', .4) : mix(bg, text, k)
   const gray = {
     anchors: {
       'surface-0': bg,
-      'surface-1': step(.02),
-      'surface-2': step(.04),
-      'surface-3': step(.06),
+      'surface-1': step(.03),
+      'surface-2': mode === 'light' ? step(0) : step(.06),
+      'surface-3': mode === 'light' ? step(0) : step(.09),
       'text-primary': text,
-      // (a pale light theme needs its quieter text named, or it comes out too faint to be painted)
-      ...(mode === 'light' ? { 'text-secondary': mix(text, bg, .1), 'text-muted': mix(text, bg, .2) } : {}),
+      'text-secondary': readable(text, bg, .35 * quiet),
+      'text-muted': readable(text, bg, .55 * quiet),
     },
   }
   return makeColors({ label: t.name, roles: { accent: t.accent! }, only: mode, [mode]: { gray } })
 }
 
-// A theme's own colours first; where the app would refuse to paint them (text under 3:1), the surfaces move step by
-// step away from the text until it does, keeping the step with the fewest contrast warnings.
+// A theme's own colours first. Where the app would refuse to paint them (text under 3:1), the quieter text comes
+// nearer the text, and only then does the background move. Lesser warnings change nothing.
 const colorsOf = (t: Theme, mode: 'light' | 'dark') => {
-  const [away, toward] = mode === 'light' ? ['#ffffff', '#000000'] : ['#000000', '#ffffff']
-  const tries = [0, .1, .2, .3, .4, .5, .6].map(k => {
-    const bg = mix(t.bg!, away, k)
-    const made = paletteOf(t, mode, bg, mix(t.text!, toward, k))
-    return { ...made, bg, k, isRefused: made.problems.some(p => /won.t paint/.test(p)) }
-  })
-  const painted = tries.filter(p => !p.isRefused)
-  // (a small number of warnings is not worth washing the theme's own colour out)
-  return painted.sort((a, b) => a.problems.length + a.k * 20 - (b.problems.length + b.k * 20))[0] ?? tries.at(-1)!
+  const tries = [
+    ...[1, .75, .5, .25, 0].map(quiet => [quiet, 0] as const),
+    ...[.1, .2, .3, .4, .5, .6].map(lift => [0, lift] as const),
+  ]
+  let made = paletteOf(t, mode, 1, 0)
+  for (const [quiet, lift] of tries) {
+    made = paletteOf(t, mode, quiet, lift)
+    if (!made.problems.some(p => /won.t paint/.test(p))) break
+  }
+  return made
 }
 
 // What `$.theme.set` takes for a theme. veil: how solid the panels are over the scene, 0 to 1.
 export const lookOf = (t: Theme, veil: number): { look: ThemeSetArgs; problems: string[] } => {
   const mode = isLight(t.bg!) ? 'light' as const : 'dark' as const
-  const { theme, problems, bg } = colorsOf(t, mode)
+  const { theme, problems } = colorsOf(t, mode)
 
   const family = familyOf(t.font)
   const box = px(t.vars?.['cds-radius-composer'])
@@ -77,7 +92,7 @@ export const lookOf = (t: Theme, veil: number): { look: ThemeSetArgs; problems: 
     look: {
       colors: theme,
       overrideColorScheme: mode,
-      ...(scene ? { backdrop: { scene, glass: { blur: veil ? 3 : 0, tint: bg, opacity: veil } } } : {}),
+      ...(scene ? { backdrop: { scene, glass: { blur: 0, tint: t.bg!, opacity: veil } } } : {}),
       ...(Object.keys(style).length ? { style } : {}),
     },
     problems,

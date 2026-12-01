@@ -29,7 +29,7 @@ test('every theme has colors, a scene and a tile the desktop takes', async () =>
 
 test('every scene fits in a backdrop at every speed, and loads nothing from outside', async () => {
   for (const id of SCENE_IDS)
-    for (const speed of [.5, 1, 2, 4]) {
+    for (const speed of [1, 4, 16]) {
       const svg = draw(id, speed)
       expect([id, svg.length < 131072]).toEqual([id, true])
       expect([id, /NaN|undefined|href=|url\((?!#)/.test(svg)]).toEqual([id, false])

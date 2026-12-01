@@ -6,10 +6,18 @@
 import * as U from './scenes.gen.js'
 
 const CELL = 22
-const COLS = 73
-const ROWS = 41
-const W = COLS * CELL
-const H = ROWS * CELL
+// How many cells the drawing holds. The original drew 14 px cells by default (18 or 22 for a coarser look), so the
+// live scenes start at the finest grid whose drawing still fits in a backdrop.
+let COLS, ROWS, W, H
+const size = cell => {
+  COLS = Math.floor(1606 / cell)
+  ROWS = Math.floor(902 / cell)
+  W = COLS * CELL
+  H = ROWS * CELL
+}
+size(22)
+// the most characters a backdrop's SVG may hold
+const LIMIT = 131071
 
 const r1 = v => Math.round(v * 10) / 10
 const r2 = v => Math.round(v * 100) / 100
@@ -97,9 +105,15 @@ const flipbook = (css, bodies, rate, phase = 0) => {
  * A jump, such as a wrap from one edge to the other, is kept a jump.
  */
 const track = (css, content, at, period, steps) => {
-  const show = ([x, y]) => `translate(${r1(x * CELL)}px,${r1(y * CELL)}px)`
+  const show = ([x, y]) => `translate(${Math.round(x) * CELL}px,${Math.round(y) * CELL}px)`
   const points = times(steps + 1, i => at(i === steps ? period - 1e-4 : (period * i) / steps))
   let body = ''
+  // how many cells a typical stretch between two keyframes covers: the drawing steps that often
+  const moves = points.slice(1)
+    .map((q, i) => Math.max(Math.abs(Math.round(q[0]) - Math.round(points[i][0])), Math.abs(Math.round(q[1]) - Math.round(points[i][1]))))
+    .filter(n => n > 0 && n < 25)
+    .sort((a, b) => a - b)
+  const hops = moves[moves.length >> 1] ?? 1
   points.forEach((p, i) => {
     const pct = (100 * i) / steps
     body += `${r2(pct)}%{transform:${show(p)}}`
@@ -118,7 +132,7 @@ const track = (css, content, at, period, steps) => {
   })
   const [x0, y0] = at(0)
   return css.add(body, name =>
-    `<g transform="translate(${r1(x0 * CELL)},${r1(y0 * CELL)})" style="animation:${name} ${r2(period)}s linear infinite">${content}</g>`)
+    `<g transform="translate(${r1(x0 * CELL)},${r1(y0 * CELL)})" style="animation:${name} ${r2(period)}s steps(${hops}) infinite">${content}</g>`)
 }
 
 /** A sine wave of `amp` cells along one axis: sin(rate * t + shift). */
@@ -138,7 +152,7 @@ const glows = () => {
       const id = `g${color.slice(1)}`
       if (!defs.has(id))
         defs.set(id, `<radialGradient id="${id}"><stop offset="0" stop-color="${color}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>`)
-      return `<circle cx="${r1(cx * CELL)}" cy="${r1(cy * CELL)}" r="${r1(r * CELL)}" fill="url(#${id})" opacity="${r2(clamp(a))}"/>`
+      return `<circle cx="${r1(cx * CELL)}" cy="${r1(cy * CELL)}" r="${r1(r * CELL)}" fill="url(#${id})" opacity="${r2(clamp(a))}" style="mix-blend-mode:screen"/>`
     },
   }
 }
@@ -232,7 +246,7 @@ const finish = (css, lights, sky, body, band) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">` +
   `<style>text{font:bold 13px ui-monospace,Menlo,monospace;text-anchor:middle}` +
   `.p{animation:p 5s ease-in-out infinite}@keyframes p{0%,100%{opacity:1}50%{opacity:.35}}${css.rules.join('')}</style>` +
-  `<defs>${sky}${band?.defs ?? ''}${lights.defs()}<pattern id="lines" width="${CELL}" height="${CELL}" patternUnits="userSpaceOnUse"><path d="M.5 0V${CELL}M0 .5H${CELL}" stroke="#a0b4ff" stroke-opacity="0.05"/></pattern></defs>` +
+  `<defs>${sky}${band?.defs ?? ''}${lights.defs()}<pattern id="lines" width="${CELL}" height="${CELL}" patternUnits="userSpaceOnUse"><path d="M.5 0V${CELL}M0 .5H${CELL}" stroke="#a0b4ff" stroke-width="1.6" stroke-opacity="0.05"/></pattern></defs>` +
   `<rect width="${W}" height="${H}" fill="url(#sky)"/>${band?.body ?? ''}<rect width="${W}" height="${H}" fill="url(#lines)"/>` +
   `${body}</svg>`
 
@@ -583,7 +597,7 @@ const SCENES = {
   },
 }
 
-const SKY = {
+const skies = () => ({
   clawd: radial(0.7, 0.3, 0.9, 0.8, [[0, '#3a2219'], [0.55, '#1f1714'], [1, '#150f0d']]),
   'cloud-drift': linear([[0, '#4fa3e8'], [0.55, '#86c3f0'], [1, '#b6dbf6']]),
   'honu-lagoon': linear([[0, '#35a6f0'], [0.45, '#1d7ad8'], [1, '#1650b2']]),
@@ -596,7 +610,7 @@ const SKY = {
   jellyfish: linear([[0, '#174784'], [0.5, '#0c2b58'], [1, '#071a3a']]),
   'snow-cabin': linear([[0, '#060b18'], [0.55, '#101c38'], [1, '#1c2a4a']]),
   'star-voyage': radial(0.85, 0.2, 1.1, 0.9, [[0, '#2a1a52'], [0.5, '#120d2e'], [1, '#08061a']]),
-}
+})
 
 // The white bands of light some skies have (the original themes' `bands`).
 const BANDS = { clawd: 0.04, 'cloud-drift': 0.22, 'honu-lagoon': 0.14, 'koi-pond': 0.12, jellyfish: 0.07 }
@@ -694,15 +708,26 @@ const still = id => {
   const parts = SCENES[camel](css, lights)
   const cells = grid(css, U.SCENES[id], parts.grid[0], parts.grid[1], parts.skip)
   const band = BANDS[id] ? bands(BANDS[id]) : undefined
-  return finish(css, lights, SKY[id], (parts.under ?? '') + cells + parts.body, band)
+  return finish(css, lights, skies()[id], (parts.under ?? '') + cells + parts.body, band)
 }
 
 /** The ids `draw` takes. */
-export const SCENE_IDS = [...Object.keys(SKY), ...Object.keys(GROUNDS)]
+export const SCENE_IDS = [...Object.keys(skies()), ...Object.keys(GROUNDS)]
 
-/** The SVG of one theme's scene, by its id, `speed` times as fast. */
-export const draw = (id, speed = 1) => {
+// the finest drawing of a scene that fits in a backdrop at every speed
+const fitted = id => {
   let svg = drawn.get(id)
-  if (!svg) drawn.set(id, (svg = still(id)))
-  return paced(svg, speed)
+  if (!svg) {
+    for (const cell of Object.hasOwn(GROUNDS, id) ? [22] : [14, 18, 22]) {
+      size(cell)
+      svg = still(id)
+      // (a margin: a change of pace rewrites the times, which may add a few characters)
+      if (svg.length <= LIMIT - 1500) break
+    }
+    drawn.set(id, svg)
+  }
+  return svg
 }
+
+/** The SVG of one theme's scene, by its id, `speed` times as fast. The colour themes keep their own pace. */
+export const draw = (id, speed = 1) => paced(fitted(id), Object.hasOwn(GROUNDS, id) ? 1 : speed)
