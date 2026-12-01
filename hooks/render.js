@@ -152,7 +152,7 @@ const glows = () => {
       const id = `g${color.slice(1)}`
       if (!defs.has(id))
         defs.set(id, `<radialGradient id="${id}"><stop offset="0" stop-color="${color}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>`)
-      return `<circle cx="${r1(cx * CELL)}" cy="${r1(cy * CELL)}" r="${r1(r * CELL)}" fill="url(#${id})" opacity="${r2(clamp(a))}" style="mix-blend-mode:screen"/>`
+      return `<circle cx="${r1(cx * CELL)}" cy="${r1(cy * CELL)}" r="${r1(r * CELL)}" fill="url(#${id})" opacity="${r2(clamp(a))}"/>`
     },
   }
 }
@@ -245,7 +245,7 @@ const bands = a => {
 const finish = (css, lights, sky, body, band) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">` +
   `<style>text{font:bold 13px ui-monospace,Menlo,monospace;text-anchor:middle}` +
-  `.p{animation:p 5s ease-in-out infinite}@keyframes p{0%,100%{opacity:1}50%{opacity:.35}}${css.rules.join('')}</style>` +
+  `.p{animation:p 5s steps(4) infinite}@keyframes p{0%,100%{opacity:1}50%{opacity:.35}}${css.rules.join('')}</style>` +
   `<defs>${sky}${band?.defs ?? ''}${lights.defs()}<pattern id="lines" width="${CELL}" height="${CELL}" patternUnits="userSpaceOnUse"><path d="M.5 0V${CELL}M0 .5H${CELL}" stroke="#a0b4ff" stroke-width="1.6" stroke-opacity="0.05"/></pattern></defs>` +
   `<rect width="${W}" height="${H}" fill="url(#sky)"/>${band?.body ?? ''}<rect width="${W}" height="${H}" fill="url(#lines)"/>` +
   `${body}</svg>`
@@ -276,7 +276,7 @@ const shooters = (css, lights, make, every, fall) =>
       `${r2(end)}%,100%{opacity:0;transform:${show(head.x + dx, head.y + dy)}}`
     const delay = r2(k === 0 ? 0 : k * every - total)
     return css.add(body, name =>
-      `<g opacity="0" style="animation:${name} ${total}s linear ${delay}s infinite">${sprite(css, lights, { ...head, a: 1, glow: undefined })}</g>`)
+      `<g opacity="0" style="animation:${name} ${total}s steps(12) ${delay}s infinite">${sprite(css, lights, { ...head, a: 1, glow: undefined })}</g>`)
   }).join('')
 
 
@@ -439,7 +439,7 @@ const koiPond = css => {
       return `${r2((100 * n) / steps)}%{transform:translate(${r1(x * CELL)}px,${r1(y * CELL)}px) rotate(${r1(angle)}deg)}`
     }).join('')
     return css.add(body, name =>
-      `<g style="animation:${name} ${r2(period)}s linear infinite">${flipbook(css, frames, 3.2 * (2 / Math.PI))}</g>`)
+      `<g style="animation:${name} ${r2(period)}s steps(8) infinite">${flipbook(css, frames, 3.2 * (2 / Math.PI))}</g>`)
   }).join('')
   return { grid: [6, 1.05], body: carp }
 }
@@ -503,7 +503,7 @@ const SCENES = {
       const moved = wave(css, wave(css, blink, 'x', 6, 0.2 * (1 + h(i, 2)), i), 'y', 3.5, 0.17 * (1 + h(i, 4)), i * 2 + Math.PI / 2)
       return at(h(i, 1) * COLS - 1, ROWS * (0.08 + 0.65 * h(i, 3)) - 1, moved)
     }).join('')
-    css.rules.push('.blink{animation:blink 6s ease-in-out infinite}@keyframes blink{0%,100%{opacity:.12}35%,65%{opacity:1}}')
+    css.rules.push('.blink{animation:blink 6s steps(5) infinite}@keyframes blink{0%,100%{opacity:.12}35%,65%{opacity:1}}')
     return { grid: [6, 1.6], body: flies }
   },
   lanternNight(css, lights) {
@@ -630,7 +630,7 @@ const falling = (css, count, shape, seconds, slant = 0.35) =>
     const x = U.hash(i, 1) * W
     const body = `0%{transform:translate(${r1(x)}px,-20px) rotate(0deg)}100%{transform:translate(${r1(x + span * slant)}px,${r1(span)}px) rotate(300deg)}`
     return css.add(body, name =>
-      `<g style="animation:${name} ${r2(total)}s linear -${r2(total * U.hash(i, 3))}s infinite">${shape(i)}</g>`)
+      `<g style="animation:${name} ${r2(total)}s steps(${Math.round(total * 10)}) -${r2(total * U.hash(i, 3))}s infinite">${shape(i)}</g>`)
   }).join('')
 
 const radialFill = (id, color, a, cx, cy, rx, ry) =>
@@ -648,7 +648,7 @@ const GROUNDS = {
       defs: radialFill('glow', '#ff8a6b', 0.34, 0.5, 1.15, 1.2, 0.55) +
         '<radialGradient id="puff"><stop offset="0" stop-color="#f7e8e2" stop-opacity=".14"/><stop offset="1" stop-color="#f7e8e2" stop-opacity="0"/></radialGradient>',
       body: cover('#2b2030') + cover('url(#glow)') +
-        [0, 1].map(k => `<g transform="translate(${-k * 600},0)" style="animation:drift 90s linear infinite">${clouds}</g>`).join(''),
+        [0, 1].map(k => `<g transform="translate(${-k * 600},0)" style="animation:drift 90s steps(600) infinite">${clouds}</g>`).join(''),
     }
   },
   sakura: css => ({
@@ -663,7 +663,7 @@ const GROUNDS = {
         '<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#39e87a" stop-opacity="0"/><stop offset="1" stop-color="#39e87a" stop-opacity=".09"/></linearGradient>' +
         '<radialGradient id="edge"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>',
       body: cover('#0a110c') +
-        `<rect width="${W}" height="160" fill="url(#beam)" style="animation:sweep 7s linear infinite"/>` +
+        `<rect width="${W}" height="160" fill="url(#beam)" style="animation:sweep 7s steps(70) infinite"/>` +
         cover('url(#scan)') + cover('url(#edge)'),
     }
   },
@@ -680,8 +680,8 @@ const GROUNDS = {
     return {
       defs: '',
       body: cover('#0f1a2c') + stars +
-        `<g style="animation:roll 14s linear infinite">${wave(H - 70, 0.18)}</g>` +
-        `<g style="animation:roll 23s linear infinite">${wave(H - 42, 0.22)}</g>`,
+        `<g style="animation:roll 14s steps(140) infinite">${wave(H - 70, 0.18)}</g>` +
+        `<g style="animation:roll 23s steps(200) infinite">${wave(H - 42, 0.22)}</g>`,
     }
   },
   'old-paper': () => ({
@@ -696,7 +696,7 @@ const ground = id => {
   const css = sheet()
   const { defs, body } = GROUNDS[id](css)
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">` +
-    `<style>.p{animation:p 5s ease-in-out infinite}@keyframes p{0%,100%{opacity:1}50%{opacity:.25}}${css.rules.join('')}</style>` +
+    `<style>.p{animation:p 5s steps(4) infinite}@keyframes p{0%,100%{opacity:1}50%{opacity:.25}}${css.rules.join('')}</style>` +
     `<defs>${defs}</defs>${body}</svg>`
 }
 
@@ -714,20 +714,30 @@ const still = id => {
 /** The ids `draw` takes. */
 export const SCENE_IDS = [...Object.keys(skies()), ...Object.keys(GROUNDS)]
 
+// How much a backdrop costs to draw: `fine` is the original's look; `light` has bigger cells and no twinkling;
+// `still` is the light drawing, not moving.
+const CALM = '<style>.p{animation:none}</style>'
+const PAUSED = '<style>*{animation-play-state:paused!important}</style>'
+
 // the finest drawing of a scene that fits in a backdrop at every speed
-const fitted = id => {
-  let svg = drawn.get(id)
+const fitted = (id, isLight) => {
+  const key = `${id}${isLight ? ':light' : ''}`
+  let svg = drawn.get(key)
   if (!svg) {
-    for (const cell of Object.hasOwn(GROUNDS, id) ? [22] : [14, 18, 22]) {
+    for (const cell of isLight || Object.hasOwn(GROUNDS, id) ? [22] : [14, 18, 22]) {
       size(cell)
       svg = still(id)
       // (a margin: a change of pace rewrites the times, which may add a few characters)
       if (svg.length <= LIMIT - 1500) break
     }
-    drawn.set(id, svg)
+    drawn.set(key, svg)
   }
   return svg
 }
 
 /** The SVG of one theme's scene, by its id, `speed` times as fast. The colour themes keep their own pace. */
-export const draw = (id, speed = 1) => paced(fitted(id), Object.hasOwn(GROUNDS, id) ? 1 : speed)
+export const draw = (id, speed = 1, detail = 'fine') => {
+  const svg = paced(fitted(id, detail !== 'fine'), Object.hasOwn(GROUNDS, id) ? 1 : speed)
+  const extra = detail === 'fine' ? '' : detail === 'light' ? CALM : CALM + PAUSED
+  return extra ? svg.replace('</svg>', `${extra}</svg>`) : svg
+}

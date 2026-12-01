@@ -8,13 +8,17 @@ import { THEMES, parseUserTheme, tile } from './themes'
 
 const current = atom({ plugin: 'ascii-skies', key: 'current' } as const, 'claude')
 // What is worn, kept in the plugin's store: every session reads it, so a choice in one reaches the others
-type Worn = { id: string; speed: number; veil: number }
+type Detail = 'fine' | 'light' | 'still'
+type Worn = { id: string; speed: number; veil: number; detail: Detail }
 // (the original's own defaults: 4× and a 40% backdrop)
-const WORN: Worn = { id: 'claude', speed: 4, veil: .4 }
+const WORN: Worn = { id: 'claude', speed: 4, veil: .4, detail: 'fine' }
 const speed = atom({ plugin: 'ascii-skies', key: 'speed' } as const, WORN.speed)
 const SPEEDS = [1, 2, 4, 8, 16]
 const veil = atom({ plugin: 'ascii-skies', key: 'veil' } as const, WORN.veil)
 const VEILS = [0, .25, .4, .55, .7, .85]
+// how much the scene costs to draw
+const detail = atom({ plugin: 'ascii-skies', key: 'detail' } as const, WORN.detail)
+const DETAILS: Record<Detail, string> = { fine: 'Fine', light: 'Light', still: 'Still' }
 const isStripOpen = atom({ plugin: 'ascii-skies', key: 'isStripOpen' } as const, false)
 // the strip shows one kind of theme at a time
 type Tab = 'live' | 'color' | 'mine'
@@ -46,6 +50,7 @@ const wornNow = async ($: EngineInterface): Promise<Worn> => ({ ...WORN, ...((aw
 const wear = async ($: EngineInterface, worn: Worn): Promise<string | undefined> => {
   await update($, speed, () => worn.speed)
   await update($, veil, () => worn.veil)
+  await update($, detail, () => worn.detail)
   await update($, current, () => worn.id)
   if (worn.id === 'claude') return void (await $.theme.clear())
   if (!allThemes().some(t => t.id === worn.id)) await loadMine($)
@@ -107,7 +112,7 @@ const choose = async ($: EngineInterface, asked: string) => {
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     // (not /theme: Claude Code has its own)
-    await $.command.register({ name: 'themes', description: 'Pick a theme for Claude Desktop', argumentHint: '[name|next|off]' })
+    await $.command.register({ name: 'themes', description: 'Pick a theme for Claude Desktop', argumentHint: '[name|next|off]', immediate: true })
     await loadMine($).catch(() => {})
     await sync($).catch(error => $.ui.log(String(error)))
     $.clock.every(2000, () => {
@@ -137,7 +142,7 @@ export const register: Register = on => {
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
     if (e.props.plugin !== 'ascii-skies' || (e.surface !== 'desktop' && e.surface !== 'mobile')) return next(e)
     const { Svg } = $.ui.resolve(e)
-    return <Svg source={draw(e.props.scene, await read($, speed))} alt="The theme's animated scene" isInteractive />
+    return <Svg source={draw(e.props.scene, await read($, speed), await read($, detail))} alt="The theme's animated scene" isInteractive />
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
@@ -148,6 +153,7 @@ export const register: Register = on => {
     const now = await read($, current)
     const pace = await read($, speed)
     const shade = await read($, veil)
+    const cost = await read($, detail)
     const showing = await read($, tab)
     const worn = allThemes().find(t => t.id === now) ?? THEMES[0] as Theme
     const shown = allThemes().filter(t => tabOf(t) === showing)
@@ -191,6 +197,9 @@ export const register: Register = on => {
             <Select key="veil" label="Chat backdrop" value={String(shade)}
               options={VEILS.map(v => ({ value: String(v), label: v ? `${Math.round(v * 100)}%` : 'Off' }))}
               onSelect={v => change($, { veil: Number(v) })} />
+            <Select key="detail" label="Detail" value={cost}
+              options={Object.entries(DETAILS).map(([value, label]) => ({ value, label }))}
+              onSelect={v => change($, { detail: v as Detail })} />
           </Box>
         )}
         <Box key="tiles" flexDirection="row" flexWrap="wrap" gap={1}>

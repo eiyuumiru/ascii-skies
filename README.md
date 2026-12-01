@@ -48,7 +48,8 @@ app; a terminal draws no backdrop.
 - `/themes` opens or closes the strip. Press a theme to wear it; **Claude** goes back to Claude's own colors.
 - `/themes <name>`, `/themes next` and `/themes off` do the same without the strip.
 - The strip also sets the wallpaper's **speed** and how solid the **chat backdrop** is (4× and 40% by default,
-  as in the original).
+  as in the original). If the app feels slow, set **Detail** to Light (bigger cells, no
+  twinkling) or Still (no movement). `/themes` also works while Claude is answering.
 - A choice reaches your other open sessions within a few seconds.
 
 ## Your own themes

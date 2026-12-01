@@ -34,6 +34,7 @@ test('every scene fits in a backdrop at every speed, and loads nothing from outs
       expect([id, svg.length < 131072]).toEqual([id, true])
       expect([id, /NaN|undefined|href=|url\((?!#)/.test(svg)]).toEqual([id, false])
     }
+  for (const id of SCENE_IDS) expect([id, draw(id, 4, 'still').length < 131072]).toEqual([id, true])
 })
 
 test('fonts and corners map to what the app takes', async () => {

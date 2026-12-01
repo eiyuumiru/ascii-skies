@@ -14,6 +14,6 @@ export type Theme = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'ascii-skies': { current: string; speed: number; veil: number; isStripOpen: boolean; tab: 'live' | 'color' | 'mine' }
+    'ascii-skies': { current: string; speed: number; veil: number; detail: 'fine' | 'light' | 'still'; isStripOpen: boolean; tab: 'live' | 'color' | 'mine' }
   }
 }
