@@ -1,4 +1,4 @@
-# ASCII Skies (themes for Claude Desktop)
+# ASCII Skies
 
 Animated ASCII wallpapers and color themes for Claude Desktop, picked from a strip above the prompt with `/themes`.
 
@@ -31,12 +31,12 @@ details differ.
 ## Install
 
 In Claude Desktop: **Settings → Plugins → Add → Add marketplace**, enter
-`https://github.com/eiyuumiru/claude-desktop-themes.git`, then install **ascii-skies**.
+`https://github.com/eiyuumiru/ascii-skies.git`, then install **ascii-skies**.
 
 Or from a shell:
 
 ```bash
-claude plugin marketplace add eiyuumiru/claude-desktop-themes
+claude plugin marketplace add eiyuumiru/ascii-skies
 claude plugin install ascii-skies@ascii-skies
 ```
 
