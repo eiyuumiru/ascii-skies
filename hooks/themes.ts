@@ -17,7 +17,7 @@ export const THEMES: Theme[] = [
 <ellipse cx="120" cy="40" rx="26" ry="8" fill="#f7e8e2" opacity=".12"/>`,
   },
   {
-    id: 'sakura', name: 'Sakura', tagline: 'Falling petals, round corners, a gentle bounce',
+    id: 'sakura', name: 'Sakura', tagline: 'Falling petals and round corners',
     bg: '#fff4f6', text: '#4b2a35', accent: '#e0567f',
     vars: {
       'cds-radius': '14px', 'cds-radius-composer': '24px', 'cds-panel-radius': '22px',
@@ -31,7 +31,7 @@ export const THEMES: Theme[] = [
 <ellipse cx="130" cy="125" rx="4" ry="2.5" transform="rotate(60 130 125)"/></g>`,
   },
   {
-    id: 'terminal', name: 'Terminal', tagline: 'A green phosphor tube: scanlines, glowing text, square corners',
+    id: 'terminal', name: 'Terminal', tagline: 'A green phosphor tube: scanlines, a slow sweep, monospace words',
     bg: '#0a110c', text: '#b9f6c6', accent: '#39e87a', font: "'Cascadia Code', Consolas, monospace",
     vars: {
       'cds-radius': '0px', 'cds-radius-composer': '0px', 'cds-panel-radius': '0px',
@@ -55,7 +55,7 @@ export const THEMES: Theme[] = [
 <path d="M0 128 Q30 118 60 128 T120 128 T180 128 T240 128 V140 H0 Z" fill="#5aaeff" opacity=".35"/>`,
   },
   {
-    id: 'old-paper', name: 'Old Paper', tagline: 'Ivory grain, browned edges, a large first letter like an old book',
+    id: 'old-paper', name: 'Old Paper', tagline: 'Ivory grain, browned edges, serif words like an old book',
     bg: '#f2e9d6', text: '#3a2f22', accent: '#a5522c', font: "Georgia, 'Times New Roman', serif",
     vars: {
       'cds-radius': '3px', 'cds-radius-composer': '4px', 'cds-panel-radius': '4px',
@@ -155,8 +155,8 @@ ${t.deco ?? ''}</g>
 </svg>`
 }
 
-// scene: the person's own <id>.js sits beside the file, so a wallpaper named after the theme's own id is kept
-export const parseUserTheme = (json: string, css?: string, scene = false): Theme | undefined => {
+// A person's own theme: data only. `wallpaper` may name one of the live scenes above, to move behind their colours.
+export const parseUserTheme = (json: string): Theme | undefined => {
   let t: Record<string, unknown>
   try { t = JSON.parse(json) } catch { return undefined }
   const str = (v: unknown, max: number) => typeof v === 'string' && v.length > 0 && v.length <= max
@@ -167,16 +167,16 @@ export const parseUserTheme = (json: string, css?: string, scene = false): Theme
     .filter(([k, v]) => /^[a-z][a-z0-9-]{0,80}$/.test(k) && str(v, 500)))
   return {
     id: t.id, name: String(t.name), tagline: str(t.tagline, 200) ? String(t.tagline) : '',
-    wallpaper: scene && t.wallpaper === t.id ? t.id : undefined,
+    wallpaper: THEMES.some(b => b.wallpaper === t.wallpaper && b.wallpaper) ? String(t.wallpaper) : undefined,
     bg: String(t.bg), text: String(t.text), accent: String(t.accent),
     font: str(t.font, 200) ? String(t.font) : undefined, vars,
-    deco: str(t.deco, 40000) ? String(t.deco) : undefined, css: css || undefined,
+    deco: str(t.deco, 40000) ? String(t.deco) : undefined,
   }
 }
 
 export const tile = (t: Theme, on: boolean) => {
   const ring = on ? `<rect x="2" y="2" width="236" height="136" rx="12" fill="none" stroke="${t.accent ?? '#d97757'}" stroke-width="5"/>` : ''
-  const shot = t.thumb ?? (t.wallpaper && THUMBS[t.wallpaper])
+  const shot = t.wallpaper && !t.deco ? THUMBS[t.wallpaper] : undefined
   if (!shot) return preview(t).replace('</svg>', `${ring}</svg>`)
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="240" height="140" viewBox="0 0 240 140">
 <clipPath id="w"><rect width="240" height="140" rx="12"/></clipPath>

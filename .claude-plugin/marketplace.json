@@ -1,14 +1,22 @@
 {
-  "name": "claude-desktop-themes",
-  "owner": { "name": "0toshigami", "url": "https://github.com/0toshigami/claude-desktop-themes" },
-  "description": "Themes and live ASCII wallpapers for Claude Desktop",
+  "name": "ascii-skies",
+  "owner": {
+    "name": "eiyuumiru",
+    "url": "https://github.com/eiyuumiru/claude-desktop-themes"
+  },
+  "description": "Animated ASCII wallpapers and color themes for Claude Desktop (unofficial)",
   "plugins": [
     {
-      "name": "themes-for-claude",
+      "name": "ascii-skies",
       "source": "./",
-      "description": "Themes and live ASCII wallpapers for Claude Desktop, picked with /themes",
+      "description": "Animated ASCII wallpapers and color themes, picked with /themes",
       "category": "appearance",
-      "tags": ["themes", "wallpaper", "ascii", "claude-desktop"]
+      "tags": [
+        "themes",
+        "wallpaper",
+        "ascii",
+        "claude-desktop"
+      ]
     }
   ]
 }

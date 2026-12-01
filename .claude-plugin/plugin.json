@@ -1,13 +1,22 @@
 {
-  "name": "themes-for-claude",
-  "displayName": "Claude Desktop Themes",
-  "version": "0.8.0",
-  "description": "Themes for Claude Desktop, live ASCII wallpapers among them, picked from a strip above the prompt with /themes; the make-theme skill makes your own",
-  "author": { "name": "0toshigami", "url": "https://github.com/0toshigami/claude-desktop-themes" },
-  "homepage": "https://github.com/0toshigami/claude-desktop-themes",
-  "repository": "https://github.com/0toshigami/claude-desktop-themes",
+  "name": "ascii-skies",
+  "displayName": "ASCII Skies",
+  "version": "1.0.0",
+  "description": "Animated ASCII wallpapers and color themes for Claude Desktop, built on the official mods API; picked with /themes",
+  "author": {
+    "name": "eiyuumiru",
+    "url": "https://github.com/eiyuumiru"
+  },
+  "homepage": "https://github.com/eiyuumiru/claude-desktop-themes",
+  "repository": "https://github.com/eiyuumiru/claude-desktop-themes",
   "license": "MIT",
-  "keywords": ["themes", "wallpaper", "ascii", "claude-desktop"],
+  "keywords": [
+    "themes",
+    "wallpaper",
+    "ascii",
+    "claude-desktop",
+    "mod"
+  ],
   "icon": "./.claude-plugin/icon.svg",
   "types": "./types/index.d.ts"
 }

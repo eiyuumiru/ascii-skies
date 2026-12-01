@@ -8,15 +8,12 @@ export type Theme = {
   font?: string
   vars?: Record<string, string>
   deco?: string
+  // the id of the live scene behind the window
   wallpaper?: string
-  // a person's own wallpaper: its <id>.jpg, as a data: URL, for the strip's tile
-  thumb?: string
-  css?: string
 }
 
 declare module 'claude-code' {
   interface PluginState {
-    'themes-for-claude': { current: string; setup: 'missing' | 'restart' | 'ready'; motion: 'smooth' | 'grid'; speed: number; cell: number; veil: number; isStripOpen: boolean
-      tab: 'live' | 'color' | 'mine'; confirmRemove: boolean }
+    'ascii-skies': { current: string; speed: number; veil: number; isStripOpen: boolean; tab: 'live' | 'color' | 'mine' }
   }
 }
