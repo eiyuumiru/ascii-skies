@@ -1,7 +1,12 @@
 import { expect, test } from 'claude-code/testing'
+import type { TestBody } from 'claude-code/testing'
+
+// a command typed in the composer, as the engine raises it
+const typed = (args: string) =>
+  ({ command: 'themes', args, origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } }) as const
 
 // Hooks here stand for the engine: a store in memory, no files, and an app that draws what is set.
-const engine = (on: Parameters<Parameters<typeof test>[1]>[1]) => {
+const engine = (on: Parameters<TestBody>[1]) => {
   const store = new Map<string, unknown>()
   const set: unknown[] = []
   const cleared: true[] = []
@@ -20,7 +25,7 @@ const engine = (on: Parameters<Parameters<typeof test>[1]>[1]) => {
   })
   on('theme.clear', () => {
     cleared.push(true)
-    return { value: undefined }
+    return { value: { isDrawn: true, requestId: 'r' } }
   })
   on('ui.toast', () => ({ value: undefined }))
   return { store, set, cleared }
@@ -30,24 +35,24 @@ test('/themes <name> sets and remembers a theme, and off clears it', async ($, o
   const { store, set, cleared } = engine(on)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
 
-  const answer = await $.command.run({ command: 'themes', args: 'koi pond' })
+  const answer = await $.command.run(typed('koi pond'))
   expect(answer.text).toBe('Theme: Koi Pond')
   expect((store.get('look') as { id: string }).id).toBe('koi-pond')
   expect(set.length).toBe(1)
 
-  await $.command.run({ command: 'themes', args: 'next' })
+  await $.command.run(typed('next'))
   expect((store.get('look') as { id: string }).id).toBe('jellyfish')
 
-  await $.command.run({ command: 'themes', args: 'off' })
+  await $.command.run(typed('off'))
   expect(cleared.length).toBe(1)
 
-  expect((await $.command.run({ command: 'themes', args: 'nope' })).text).toMatch(/^No theme "nope"/)
+  expect((await $.command.run(typed('nope'))).text).toMatch(/^No theme "nope"/)
 })
 
 test('the strip opens, and a press on a tile wears the theme', async ($, on) => {
   const { store } = engine(on)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await $.command.run({ command: 'themes', args: '' })
+  await $.command.run(typed(''))
 
   const strip = await $.ui.mount({ plugin: 'ascii-skies', component: 'AbovePrompt', surface: 'desktop', props: { hasSurvey: false } as never })
   // (with Claude's own colors worn it opens on the color themes)
